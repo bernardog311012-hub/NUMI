@@ -25,6 +25,13 @@ export interface TransactionRecord {
   } | null;
 }
 
+export type TransactionSummaryRecord = Pick<
+  TransactionRecord,
+  "type" | "amount_cents" | "occurred_on"
+> & {
+  categories?: Pick<NonNullable<TransactionRecord["categories"]>, "name" | "color_token"> | null;
+};
+
 export interface CategoryBreakdownItem {
   name: string;
   cents: number;
@@ -115,7 +122,7 @@ export function getPeriodRange(period: PeriodKey): {
   };
 }
 
-export function summarizeTransactions(transactions: TransactionRecord[]) {
+export function summarizeTransactions(transactions: TransactionSummaryRecord[]) {
   let incomeCents = 0;
   let expenseCents = 0;
 
@@ -135,7 +142,7 @@ export function summarizeTransactions(transactions: TransactionRecord[]) {
 }
 
 export function buildCategoryBreakdown(
-  transactions: TransactionRecord[]
+  transactions: TransactionSummaryRecord[]
 ): CategoryBreakdownItem[] {
   const map = new Map<
     string,
@@ -177,7 +184,7 @@ export function buildCategoryBreakdown(
 }
 
 export function buildLast6MonthsSeries(
-  transactions: TransactionRecord[]
+  transactions: TransactionSummaryRecord[]
 ): MonthlyPoint[] {
   const today = getTodaySP();
   const buckets = new Map<string, number>();

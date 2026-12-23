@@ -17,7 +17,7 @@ import {
   getTodaySP,
   summarizeTransactions,
   type MonthlyPoint,
-  type TransactionRecord,
+  type TransactionSummaryRecord,
 } from "@/lib/domain/finance";
 import {
   enrichGoalsWithProgress,
@@ -84,8 +84,8 @@ function buildConicGradient(items: { percent: number; colorToken: string }[]) {
 export default async function DashboardPage() {
   let displayName = "Jovem NUMI";
   let hideBalances = false;
-  let allTransactions: TransactionRecord[] = [];
-  let monthTransactions: TransactionRecord[] = [];
+  let allTransactions: TransactionSummaryRecord[] = [];
+  let monthTransactions: TransactionSummaryRecord[] = [];
   let featuredGoal = null as ReturnType<typeof pickFeaturedGoal>;
   let weeklySavedCents = 0;
   let weeklyTargetCents = 5000;
@@ -110,7 +110,7 @@ export default async function DashboardPage() {
         supabase
           .from("transactions")
           .select(
-            "id, category_id, type, amount_cents, description, occurred_on, created_at, categories(id, name, color_token, icon_name)"
+            "type, amount_cents, occurred_on, categories(name, color_token)"
           )
           .eq("user_id", user.id)
           .gte("occurred_on", sixStartISO)
@@ -138,7 +138,7 @@ export default async function DashboardPage() {
         categories: Array.isArray(row.categories)
           ? row.categories[0] ?? null
           : row.categories,
-      })) as TransactionRecord[];
+      })) as TransactionSummaryRecord[];
 
       monthTransactions = allTransactions.filter(
         (tx) =>
