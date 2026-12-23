@@ -23,7 +23,7 @@ export default async function AprenderPage() {
   const completedIds = new Set<string>();
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("aprender");
     const {
       data: { user },
     } = await supabase.auth.getUser();

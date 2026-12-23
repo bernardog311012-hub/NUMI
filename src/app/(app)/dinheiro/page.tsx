@@ -35,7 +35,7 @@ export default async function DinheiroPage({
   let totalBalanceCents = 0;
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("dinheiro");
     const {
       data: { user },
     } = await supabase.auth.getUser();

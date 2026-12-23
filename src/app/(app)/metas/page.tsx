@@ -23,7 +23,7 @@ export default async function MetasPage() {
   let contributions: GoalContributionRecord[] = [];
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("metas");
     const {
       data: { user },
     } = await supabase.auth.getUser();

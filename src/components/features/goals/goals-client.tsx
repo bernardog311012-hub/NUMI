@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { PiggyBank, Plus, Star, Trash2 } from "lucide-react";
 import { deleteGoalAction, setFeaturedGoalAction } from "@/actions/goals";
 import { formatShortDatePT } from "@/lib/domain/finance";
@@ -15,9 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress";
-import { ContributionModal } from "./contribution-modal";
-import { GoalModal } from "./goal-modal";
 import { getGoalChipTone, getGoalToneBadge, GoalIcon } from "./goal-visual";
+
+const GoalModal = dynamic(() =>
+  import("./goal-modal").then((module) => module.GoalModal)
+);
+const ContributionModal = dynamic(() =>
+  import("./contribution-modal").then((module) => module.ContributionModal)
+);
 
 interface GoalsClientProps {
   goals: GoalWithProgress[];
@@ -281,19 +287,18 @@ export function GoalsClient({
         </section>
       )}
 
-      <GoalModal
-        key={goalModalOpen ? "goal-open" : "goal-closed"}
-        open={goalModalOpen}
+      {goalModalOpen && <GoalModal
+        open
         onClose={() => setGoalModalOpen(false)}
         hasExistingGoals={goals.length > 0}
-      />
+      />}
 
-      <ContributionModal
-        key={activeGoalForContrib ? `contrib-${activeGoalForContrib.id}` : "contrib-closed"}
+      {activeGoalForContrib && <ContributionModal
+        key={activeGoalForContrib.id}
         goal={activeGoalForContrib}
         defaultDate={todayISO}
         onClose={() => setActiveGoalForContrib(null)}
-      />
+      />}
     </>
   );
 }

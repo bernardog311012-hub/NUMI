@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { MinusCircle, PlusCircle, Trash2 } from "lucide-react";
 import { deleteTransactionAction } from "@/actions/transactions";
@@ -17,7 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
 import { CategoryIcon, getCategoryToneClasses } from "./category-icon";
-import { TransactionModal } from "./transaction-modal";
+
+const TransactionModal = dynamic(() =>
+  import("./transaction-modal").then((module) => module.TransactionModal)
+);
 
 interface MoneyClientProps {
   period: PeriodKey;
@@ -255,14 +259,14 @@ export function MoneyClient({
         )}
       </section>
 
-      <TransactionModal
-        key={modalOpen ? modalType : "closed"}
-        open={modalOpen}
+      {modalOpen && <TransactionModal
+        key={modalType}
+        open
         initialType={modalType}
         categories={categories}
         defaultDate={todayISO}
         onClose={() => setModalOpen(false)}
-      />
+      />}
     </>
   );
 }

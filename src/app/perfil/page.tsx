@@ -34,7 +34,7 @@ export default async function PerfilPage() {
   let consentStatus = "pending";
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("perfil");
     const {
       data: { user },
     } = await supabase.auth.getUser();

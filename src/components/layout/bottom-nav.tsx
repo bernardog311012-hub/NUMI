@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "./navigation-link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
@@ -40,7 +40,7 @@ export function BottomNav() {
           const Icon = item.icon;
 
           return (
-            <Link
+            <NavigationLink
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
@@ -63,7 +63,7 @@ export function BottomNav() {
                 />
               </span>
               <span className="leading-none">{item.label}</span>
-            </Link>
+            </NavigationLink>
           );
         })}
       </div>

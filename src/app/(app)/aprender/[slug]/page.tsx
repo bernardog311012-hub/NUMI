@@ -24,7 +24,7 @@ export default async function ModuleLessonPage({
     notFound();
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient("licao");
   const {
     data: { user },
   } = await supabase.auth.getUser();

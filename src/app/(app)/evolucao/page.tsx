@@ -46,7 +46,7 @@ export default async function EvolucaoPage() {
   let evolution: Awaited<ReturnType<typeof loadUserEvolution>> | null = null;
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("evolucao");
     const {
       data: { user },
     } = await supabase.auth.getUser();

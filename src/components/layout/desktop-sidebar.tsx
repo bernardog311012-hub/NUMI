@@ -6,6 +6,7 @@ import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NumiMascot } from "@/components/brand/numi-mascot";
 import { NAV_ITEMS } from "./nav-items";
+import { NavigationLink } from "./navigation-link";
 
 const ITEM_HEIGHT_PX = 44; // py-2.5 + text
 const ITEM_GAP_PX = 6; // gap-1.5
@@ -56,7 +57,7 @@ export function DesktopSidebar({
           const Icon = item.icon;
 
           return (
-            <Link
+            <NavigationLink
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
@@ -75,7 +76,7 @@ export function DesktopSidebar({
                 strokeWidth={isActive ? 2.3 : 1.9}
               />
               <span>{item.label}</span>
-            </Link>
+            </NavigationLink>
           );
         })}
       </nav>

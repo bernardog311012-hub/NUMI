@@ -90,6 +90,29 @@ function toISODate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function getWeeklyChallengeSummary(
+  contributions: { amount_cents: number; contributed_on: string }[]
+): WeeklyChallengeSummary {
+  const weekStart = new Date(getTodaySP());
+  weekStart.setDate(weekStart.getDate() - 6);
+  const weekStartISO = toISODate(weekStart);
+  const savedCents = contributions.reduce(
+    (sum, contribution) =>
+      contribution.contributed_on >= weekStartISO
+        ? sum + Number(contribution.amount_cents)
+        : sum,
+    0
+  );
+  const targetCents = 5000;
+  return {
+    title: "Economize R$ 50,00!",
+    savedCents,
+    targetCents,
+    percent: Math.min(100, Math.round((savedCents / targetCents) * 100)),
+    completed: savedCents >= targetCents,
+  };
+}
+
 export function computeLevel(totalXp: number): LevelInfo {
   let currentIdx = 0;
   for (let i = 0; i < LEVELS.length; i++) {
@@ -186,18 +209,10 @@ export function computeEvolution(input: EvolutionInput) {
 
   totalXp += input.goalsCount * 25;
 
-  const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - 6);
-  const weekStartISO = toISODate(weekStart);
-  let weeklySavedCents = 0;
-
   for (const c of input.contributions) {
     totalXp += 20;
     activeDates.add(c.contributed_on);
     addMonthXp(c.contributed_on, 20);
-    if (c.contributed_on >= weekStartISO) {
-      weeklySavedCents += Number(c.amount_cents);
-    }
   }
 
   const completedSlugs = new Set<string>();
@@ -247,14 +262,7 @@ export function computeEvolution(input: EvolutionInput) {
 
   const unlockedBadgesCount = badges.filter((b) => b.unlocked).length;
 
-  const weeklyTarget = 5000;
-  const weeklyChallenge: WeeklyChallengeSummary = {
-    title: "Economize R$ 50,00!",
-    savedCents: weeklySavedCents,
-    targetCents: weeklyTarget,
-    percent: Math.min(100, Math.round((weeklySavedCents / weeklyTarget) * 100)),
-    completed: weeklySavedCents >= weeklyTarget,
-  };
+  const weeklyChallenge = getWeeklyChallengeSummary(input.contributions);
 
   const completedChallenges: { title: string; meta: string }[] = [];
   if (weeklyChallenge.completed) {

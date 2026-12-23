@@ -25,7 +25,8 @@ import {
   type GoalContributionRecord,
   type GoalRecord,
 } from "@/lib/domain/goals";
-import { loadUserEvolution } from "@/lib/services/evolution";
+import { getWeeklyChallengeSummary } from "@/lib/domain/gamification";
+import { loadProfileSummary } from "@/lib/services/profile-summary";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL } from "@/lib/utils";
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
   let weeklyCompleted = false;
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("dashboard");
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -105,11 +106,7 @@ export default async function DashboardPage() {
       ).padStart(2, "0")}-01`;
 
       const [profileRes, txRes, goalsRes, contribRes] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("display_name, hide_balances")
-          .eq("id", user.id)
-          .single(),
+        loadProfileSummary(user.id),
         supabase
           .from("transactions")
           .select(
@@ -131,10 +128,10 @@ export default async function DashboardPage() {
           .eq("user_id", user.id),
       ]);
 
-      if (profileRes.data?.display_name) {
-        displayName = profileRes.data.display_name.split(" ")[0];
+      if (profileRes?.display_name) {
+        displayName = profileRes.display_name.split(" ")[0];
       }
-      hideBalances = Boolean(profileRes.data?.hide_balances);
+      hideBalances = Boolean(profileRes?.hide_balances);
 
       allTransactions = (txRes.data ?? []).map((row) => ({
         ...row,
@@ -155,10 +152,10 @@ export default async function DashboardPage() {
       );
       featuredGoal = pickFeaturedGoal(enrichedGoals);
 
-      const evolution = await loadUserEvolution(supabase, user.id);
-      weeklySavedCents = evolution.weeklyChallenge.savedCents;
-      weeklyTargetCents = evolution.weeklyChallenge.targetCents;
-      weeklyCompleted = evolution.weeklyChallenge.completed;
+      const weeklyChallenge = getWeeklyChallengeSummary(contribRes.data ?? []);
+      weeklySavedCents = weeklyChallenge.savedCents;
+      weeklyTargetCents = weeklyChallenge.targetCents;
+      weeklyCompleted = weeklyChallenge.completed;
     }
   }
 

@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { loadProfileSummary } from "@/lib/services/profile-summary";
 
 export default async function AppGroupLayout({
   children,
@@ -10,17 +11,13 @@ export default async function AppGroupLayout({
   let userName = "Meu perfil";
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+    const supabase = await createClient("layout");
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("id", user.id)
-        .single();
+      const profile = await loadProfileSummary(user.id);
 
       if (profile?.display_name) {
         userName = profile.display_name;
