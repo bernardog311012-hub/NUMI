@@ -5,7 +5,7 @@ export async function loadUserEvolution(
   supabase: SupabaseClient,
   userId: string
 ) {
-  const [txRes, goalsRes, contribRes, progRes, lessonsRes, modsRes, badgeRes] =
+  const [txRes, goalsRes, contribRes, progRes, badgeRes] =
     await Promise.all([
       supabase
         .from("transactions")
@@ -21,34 +21,46 @@ export async function loadUserEvolution(
         .eq("user_id", userId),
       supabase
         .from("user_lesson_progress")
-        .select("lesson_id, completed_at")
+        .select("completed_at, learning_lessons(learning_modules(slug, xp_reward))")
         .eq("user_id", userId),
-      supabase.from("learning_lessons").select("id, module_id"),
-      supabase.from("learning_modules").select("id, slug, xp_reward"),
       supabase
         .from("badges")
         .select("id, slug, title, description, color_token, icon_name, rule_key"),
     ]);
 
-  const moduleById = new Map<string, { slug: string; xpReward: number }>();
-  for (const m of modsRes.data ?? []) {
-    moduleById.set(m.id, { slug: m.slug, xpReward: Number(m.xp_reward ?? 100) });
-  }
-
-  const lessonToModule = new Map<string, { slug: string; xpReward: number }>();
-  for (const l of lessonsRes.data ?? []) {
-    const info = moduleById.get(l.module_id);
-    if (info) lessonToModule.set(l.id, info);
-  }
-
-  const completedLessons = (progRes.data ?? []).map((row) => {
-    const info = lessonToModule.get(row.lesson_id);
+  let completedLessons = (progRes.data ?? []).map((row) => {
+    const lesson = Array.isArray(row.learning_lessons)
+      ? row.learning_lessons[0]
+      : row.learning_lessons;
+    const module = lesson?.learning_modules;
+    const info = Array.isArray(module) ? module[0] : module;
     return {
       completed_at: row.completed_at,
       moduleSlug: info?.slug ?? "",
-      xpReward: info?.xpReward ?? 100,
+      xpReward: Number(info?.xp_reward ?? 100),
     };
   });
+
+  // Preserve the original lookup if the embedded relationship is unavailable.
+  if (progRes.error) {
+    const [progress, lessons, modules] = await Promise.all([
+      supabase.from("user_lesson_progress")
+        .select("lesson_id, completed_at").eq("user_id", userId),
+      supabase.from("learning_lessons").select("id, module_id"),
+      supabase.from("learning_modules").select("id, slug, xp_reward"),
+    ]);
+    const moduleById = new Map((modules.data ?? []).map((m) => [m.id, m]));
+    const lessonById = new Map((lessons.data ?? []).map((l) => [l.id, l.module_id]));
+    completedLessons = (progress.data ?? []).map((row) => {
+      const moduleId = lessonById.get(row.lesson_id);
+      const module = moduleId ? moduleById.get(moduleId) : undefined;
+      return {
+        completed_at: row.completed_at,
+        moduleSlug: module?.slug ?? "",
+        xpReward: Number(module?.xp_reward ?? 100),
+      };
+    });
+  }
 
   return computeEvolution({
     transactions: txRes.data ?? [],
