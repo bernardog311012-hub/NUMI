@@ -50,7 +50,7 @@ export const GOAL_COLOR_OPTIONS = [
 
 export function enrichGoalsWithProgress(
   goals: GoalRecord[],
-  contributions: GoalContributionRecord[]
+  contributions: Pick<GoalContributionRecord, "goal_id" | "amount_cents">[]
 ): GoalWithProgress[] {
   const savedByGoal = new Map<string, number>();
 

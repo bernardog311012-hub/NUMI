@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/app-header";
+import { PageContentFallback } from "@/components/layout/page-content-fallback";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress";
@@ -17,7 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function AprenderPage() {
+async function PageContent() {
   let modules: LearningModuleRecord[] = [];
   let lessons: { id: string; module_id: string }[] = [];
   const completedIds = new Set<string>();
@@ -68,8 +70,6 @@ export default async function AprenderPage() {
 
   return (
     <>
-      <AppHeader title="Aprender" subtitle="Educação financeira prática" />
-
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-5 px-5 pt-5 lg:px-8 lg:pt-6">
         <Card tone="mint">
           <div className="flex items-start justify-between gap-3">
@@ -181,6 +181,17 @@ export default async function AprenderPage() {
           </div>
         </section>
       </main>
+    </>
+  );
+}
+
+export default function AprenderPage() {
+  return (
+    <>
+      <AppHeader title="Aprender" subtitle="Educação financeira prática" />
+      <Suspense fallback={<PageContentFallback />}>
+        <PageContent />
+      </Suspense>
     </>
   );
 }

@@ -1,4 +1,6 @@
 import { AppHeader } from "@/components/layout/app-header";
+import { PageContentFallback } from "@/components/layout/page-content-fallback";
+import { Suspense } from "react";
 import { GoalsClient } from "@/components/features/goals/goals-client";
 import { getTodaySP } from "@/lib/domain/finance";
 import {
@@ -18,7 +20,7 @@ function formatTodayISO(): string {
   ).padStart(2, "0")}`;
 }
 
-export default async function MetasPage() {
+async function GoalsPageContent() {
   let goals: GoalRecord[] = [];
   let contributions: GoalContributionRecord[] = [];
 
@@ -63,8 +65,6 @@ export default async function MetasPage() {
 
   return (
     <>
-      <AppHeader title="Metas" subtitle="Seus objetivos em progresso" />
-
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-5 px-5 pt-5 lg:px-8 lg:pt-6">
         <GoalsClient
           goals={enriched}
@@ -73,6 +73,17 @@ export default async function MetasPage() {
           todayISO={formatTodayISO()}
         />
       </main>
+    </>
+  );
+}
+
+export default function MetasPage() {
+  return (
+    <>
+      <AppHeader title="Metas" subtitle="Seus objetivos em progresso" />
+      <Suspense fallback={<PageContentFallback />}>
+        <GoalsPageContent />
+      </Suspense>
     </>
   );
 }

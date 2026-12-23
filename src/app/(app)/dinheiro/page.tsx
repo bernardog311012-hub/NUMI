@@ -1,4 +1,6 @@
 import { AppHeader } from "@/components/layout/app-header";
+import { PageContentFallback } from "@/components/layout/page-content-fallback";
+import { Suspense } from "react";
 import { MoneyClient } from "@/components/features/money/money-client";
 import {
   buildCategoryBreakdown,
@@ -21,7 +23,7 @@ function formatTodayISO(): string {
   ).padStart(2, "0")}`;
 }
 
-export default async function DinheiroPage({
+async function MoneyPageContent({
   searchParams,
 }: {
   searchParams: Promise<{ periodo?: string }>;
@@ -84,8 +86,6 @@ export default async function DinheiroPage({
 
   return (
     <>
-      <AppHeader title="Meu dinheiro" subtitle="Organize entradas e gastos" />
-
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-5 px-5 pt-5 lg:px-8 lg:pt-6">
         <MoneyClient
           period={period}
@@ -100,6 +100,21 @@ export default async function DinheiroPage({
           todayISO={formatTodayISO()}
         />
       </main>
+    </>
+  );
+}
+
+export default function DinheiroPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ periodo?: string }>;
+}) {
+  return (
+    <>
+      <AppHeader title="Meu dinheiro" subtitle="Organize entradas e gastos" />
+      <Suspense fallback={<PageContentFallback />}>
+        <MoneyPageContent searchParams={searchParams} />
+      </Suspense>
     </>
   );
 }

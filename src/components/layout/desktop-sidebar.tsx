@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NumiMascot } from "@/components/brand/numi-mascot";
+import type { ReactNode } from "react";
 import { NAV_ITEMS } from "./nav-items";
 import { NavigationLink } from "./navigation-link";
 
@@ -13,8 +13,10 @@ const ITEM_GAP_PX = 6; // gap-1.5
 
 export function DesktopSidebar({
   userName = "Meu perfil",
+  brand,
 }: {
   userName?: string;
+  brand: ReactNode;
 }) {
   const pathname = usePathname();
   const activeIndex = Math.max(
@@ -26,20 +28,7 @@ export function DesktopSidebar({
 
   return (
     <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-[260px] lg:flex-col lg:border-r lg:border-outline-variant/80 lg:bg-surface-card lg:px-5 lg:py-6">
-      <Link
-        href="/"
-        className="mb-8 flex items-center gap-3 px-2 transition-transform duration-150 hover:scale-[1.01] active:scale-[0.98]"
-      >
-        <NumiMascot badge size="md" />
-        <div className="min-w-0">
-          <div className="font-display text-[22px] font-bold tracking-tight text-deep-purple leading-none">
-            NUMI
-          </div>
-          <div className="mt-1 text-[11px] font-medium text-deep-purple-muted">
-            Aprenda. Organize. Evolua.
-          </div>
-        </div>
-      </Link>
+      {brand}
 
       <nav aria-label="Navegação lateral" className="relative flex flex-1 flex-col gap-1.5">
         {/* Sliding vertical mint-green pill */}

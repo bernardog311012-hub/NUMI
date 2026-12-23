@@ -22,7 +22,6 @@ import {
 import {
   enrichGoalsWithProgress,
   pickFeaturedGoal,
-  type GoalContributionRecord,
   type GoalRecord,
 } from "@/lib/domain/goals";
 import { getWeeklyChallengeSummary } from "@/lib/domain/gamification";
@@ -124,7 +123,7 @@ export default async function DashboardPage() {
           .order("created_at", { ascending: false }),
         supabase
           .from("goal_contributions")
-          .select("id, goal_id, amount_cents, note, contributed_on, created_at")
+          .select("goal_id, amount_cents, contributed_on")
           .eq("user_id", user.id),
       ]);
 
@@ -148,7 +147,7 @@ export default async function DashboardPage() {
 
       const enrichedGoals = enrichGoalsWithProgress(
         (goalsRes.data ?? []) as GoalRecord[],
-        (contribRes.data ?? []) as GoalContributionRecord[]
+        contribRes.data ?? []
       );
       featuredGoal = pickFeaturedGoal(enrichedGoals);
 

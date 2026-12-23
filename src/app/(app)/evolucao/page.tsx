@@ -9,7 +9,9 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
+import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/app-header";
+import { PageContentFallback } from "@/components/layout/page-content-fallback";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress";
@@ -42,7 +44,7 @@ function getBadgeTone(
   return "yellow";
 }
 
-export default async function EvolucaoPage() {
+async function PageContent() {
   let evolution: Awaited<ReturnType<typeof loadUserEvolution>> | null = null;
 
   if (isSupabaseConfigured()) {
@@ -72,8 +74,6 @@ export default async function EvolucaoPage() {
 
   return (
     <>
-      <AppHeader title="Evolução" subtitle="Seus hábitos e conquistas" />
-
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-5 px-5 pt-5 lg:px-8 lg:pt-6">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Card tone="lavender" className="lg:col-span-6">
@@ -236,6 +236,17 @@ export default async function EvolucaoPage() {
           )}
         </section>
       </main>
+    </>
+  );
+}
+
+export default function EvolucaoPage() {
+  return (
+    <>
+      <AppHeader title="Evolução" subtitle="Seus hábitos e conquistas" />
+      <Suspense fallback={<PageContentFallback />}>
+        <PageContent />
+      </Suspense>
     </>
   );
 }
