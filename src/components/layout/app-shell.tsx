@@ -4,7 +4,7 @@ import { BottomNav } from "./bottom-nav";
 
 interface AppShellProps {
   children: React.ReactNode;
-  userName?: string;
+  userName?: React.ReactNode;
 }
 
 export function AppShell({ children, userName }: AppShellProps) {

@@ -15,7 +15,7 @@ export function DesktopSidebar({
   userName = "Meu perfil",
   brand,
 }: {
-  userName?: string;
+  userName?: ReactNode;
   brand: ReactNode;
 }) {
   const pathname = usePathname();
