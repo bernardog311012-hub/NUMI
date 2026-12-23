@@ -36,6 +36,9 @@ export function TransactionModal({
   const [categoryId, setCategoryId] = useState<string>(
     filteredCategories[0]?.id ?? ""
   );
+  const selectedCategoryId = filteredCategories.some((c) => c.id === categoryId)
+    ? categoryId
+    : filteredCategories[0]?.id ?? "";
 
   const [state, formAction, isPending] = useActionState(
     createTransactionAction,
@@ -46,11 +49,11 @@ export function TransactionModal({
     setType(initialType);
   }, [initialType, open]);
 
-  useEffect(() => {
-    if (!filteredCategories.some((c) => c.id === categoryId)) {
-      setCategoryId(filteredCategories[0]?.id ?? "");
-    }
-  }, [type, filteredCategories, categoryId]);
+  const changeType = (nextType: "income" | "expense") => {
+    if (nextType === type) return;
+    setType(nextType);
+    setCategoryId(categories.find((c) => c.type === nextType)?.id ?? "");
+  };
 
   useEffect(() => {
     if (state.success && open) {
@@ -92,7 +95,7 @@ export function TransactionModal({
         <div className="mb-4 grid grid-cols-2 gap-2 rounded-full bg-surface-low p-1">
           <button
             type="button"
-            onClick={() => setType("income")}
+            onClick={() => changeType("income")}
             className={`cursor-pointer rounded-full py-2 text-[13px] font-semibold transition-colors ${
               type === "income"
                 ? "bg-primary text-on-primary"
@@ -103,7 +106,7 @@ export function TransactionModal({
           </button>
           <button
             type="button"
-            onClick={() => setType("expense")}
+            onClick={() => changeType("expense")}
             className={`cursor-pointer rounded-full py-2 text-[13px] font-semibold transition-colors ${
               type === "expense"
                 ? "bg-tertiary text-on-tertiary"
@@ -173,7 +176,7 @@ export function TransactionModal({
                 id="tx-category"
                 name="categoryId"
                 required
-                value={categoryId}
+                value={selectedCategoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="h-11 w-full rounded-2xl border border-outline-variant bg-surface-card px-3.5 text-[14px] text-deep-purple focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
               >
