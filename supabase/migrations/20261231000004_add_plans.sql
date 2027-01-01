@@ -47,8 +47,12 @@ create unique index if not exists plan_intents_one_pending_per_user_plan
 
 alter table public.plan_intents enable row level security;
 
+drop policy if exists "plan_intents_select_own" on public.plan_intents;
+
 create policy "plan_intents_select_own" on public.plan_intents
   for select using (auth.uid() = user_id);
+
+drop policy if exists "plan_intents_insert_own" on public.plan_intents;
 
 create policy "plan_intents_insert_own" on public.plan_intents
   for insert with check (auth.uid() = user_id);
