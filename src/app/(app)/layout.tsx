@@ -1,7 +1,28 @@
+import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { getCurrentProfile } from "@/lib/supabase/auth-cache";
+import { getCurrentUser, getCurrentProfileCached } from "@/lib/supabase/auth-cache";
+
+async function ProfileShell({
+  userId,
+  children,
+}: {
+  userId: string | null;
+  children: React.ReactNode;
+}) {
+  const profile = userId ? await getCurrentProfileCached(userId) : null;
+  return (
+    <AppShell userName={profile?.display_name ?? "Meu perfil"}>
+      {children}
+    </AppShell>
+  );
+}
 
 export default async function AppGroupLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getCurrentProfile();
-  return <AppShell userName={profile?.display_name ?? "Meu perfil"}>{children}</AppShell>;
+  const user = await getCurrentUser();
+
+  return (
+    <Suspense fallback={<AppShell userName="Meu perfil">{children}</AppShell>}>
+      <ProfileShell userId={user?.id ?? null}>{children}</ProfileShell>
+    </Suspense>
+  );
 }

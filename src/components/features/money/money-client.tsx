@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { memo, useState, useTransition } from "react";
 import Link from "next/link";
 import { MinusCircle, PlusCircle, Trash2 } from "lucide-react";
 import { deleteTransactionAction } from "@/actions/transactions";
@@ -89,25 +89,7 @@ export function MoneyClient({ period, periodLabel, incomeCents, expenseCents, to
           </Card>
         ) : (
           <div className="space-y-3">
-            {transactions.map((tx) => {
-              const isIncome = tx.type === "income";
-              const signedCents = isIncome ? Number(tx.amount_cents) : -Number(tx.amount_cents);
-              return (
-                <Card key={tx.id} className="flex items-center justify-between gap-3 p-4">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${getCategoryToneClasses(tx.categories?.color_token, tx.type)}`}><CategoryIcon name={tx.categories?.icon_name} /></div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-semibold text-deep-purple">{tx.description}</p>
-                      <p className="truncate text-[12px] text-deep-purple-muted">{tx.categories?.name ?? (isIncome ? "Entrada" : "Despesa")} • {formatShortDatePT(tx.occurred_on)}</p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <p className={`font-display text-[15px] font-bold tabular-nums whitespace-nowrap ${isIncome ? "text-primary" : "text-tertiary"}`}>{formatBRL(signedCents, { showSign: true })}</p>
-                    <button type="button" onClick={() => handleDelete(tx.id)} disabled={isPending && deletingId === tx.id} aria-label={`Excluir ${tx.description}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted transition-colors hover:bg-peach-soft hover:text-tertiary disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
-                  </div>
-                </Card>
-              );
-            })}
+            {transactions.map((tx) => <TransactionRow key={tx.id} tx={tx} isPending={isPending} deletingId={deletingId} handleDelete={handleDelete} />)}
           </div>
         )}
       </section>
@@ -116,3 +98,23 @@ export function MoneyClient({ period, periodLabel, incomeCents, expenseCents, to
     </>
   );
 }
+
+const TransactionRow = memo(({ tx, isPending, deletingId, handleDelete }: { tx: TransactionRecord; isPending: boolean; deletingId: string | null; handleDelete: (id: string) => void }) => {
+  const isIncome = tx.type === "income";
+  const signedCents = isIncome ? Number(tx.amount_cents) : -Number(tx.amount_cents);
+  return (
+    <Card key={tx.id} className="flex items-center justify-between gap-3 p-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${getCategoryToneClasses(tx.categories?.color_token, tx.type)}`}><CategoryIcon name={tx.categories?.icon_name} /></div>
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-deep-purple">{tx.description}</p>
+          <p className="truncate text-[12px] text-deep-purple-muted">{tx.categories?.name ?? (isIncome ? "Entrada" : "Despesa")} • {formatShortDatePT(tx.occurred_on)}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <p className={`font-display text-[15px] font-bold tabular-nums whitespace-nowrap ${isIncome ? "text-primary" : "text-tertiary"}`}>{formatBRL(signedCents, { showSign: true })}</p>
+        <button type="button" onClick={() => handleDelete(tx.id)} disabled={isPending && deletingId === tx.id} aria-label={`Excluir ${tx.description}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted transition-colors hover:bg-peach-soft hover:text-tertiary disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+      </div>
+    </Card>
+  );
+});

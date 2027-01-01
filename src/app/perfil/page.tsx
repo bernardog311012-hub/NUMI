@@ -1,23 +1,31 @@
 import Link from "next/link";
-import { ArrowLeft, Flame, GraduationCap, LogOut, Trophy, User } from "lucide-react";
+import { ArrowLeft, Crown, Flame, GraduationCap, LogOut, Trophy, User } from "lucide-react";
 import { signOutAction } from "@/actions/auth";
 import { ProfileClient } from "@/components/features/profile/profile-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { loadUserEvolution } from "@/lib/services/evolution";
-import { getCurrentProfile, getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
+import { PLANS, isPaidPlan } from "@/lib/domain/plans";
+import { getCurrentProfileFull, getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
 
 export const dynamic = "force-dynamic";
 
 export default async function PerfilPage() {
-  const [supabase, user, profile] = await Promise.all([
+  const [supabase, user] = await Promise.all([
     getServerSupabase(),
     getCurrentUser(),
-    getCurrentProfile(),
   ]);
 
-  const evolution = supabase && user ? await loadUserEvolution(supabase, user.id) : null;
+  // Perfil e evolução são independentes: buscar em paralelo para não encadear
+  // duas viagens de rede sequenciais ao trocar para esta página.
+  const profilePromise = getCurrentProfileFull();
+  const evolutionPromise =
+    supabase && user ? loadUserEvolution(supabase, user.id, undefined, undefined) : Promise.resolve(null);
+  const [profile, evolution] = await Promise.all([profilePromise, evolutionPromise]);
+
+  const plan = profile?.plan ?? "free";
+  const planConfig = PLANS[plan as keyof typeof PLANS] ?? PLANS.free;
 
   const displayName = profile?.display_name ?? "Jovem NUMI";
   const email = user?.email ?? "";
@@ -45,7 +53,9 @@ export default async function PerfilPage() {
             </Link>
             <h1 className="font-display text-[20px] font-bold text-deep-purple">Perfil</h1>
           </div>
-          <Chip tone="mint">Nível {evolution?.levelInfo.level ?? 1}</Chip>
+          <Chip tone={planConfig.color}>
+            {isPaidPlan(plan as any) ? "Assinante" : "Gratuito"} • Nível {evolution?.levelInfo.level ?? 1}
+          </Chip>
         </div>
       </header>
 
@@ -58,6 +68,16 @@ export default async function PerfilPage() {
             <h2 className="font-display truncate text-[20px] font-bold text-deep-purple">{displayName}</h2>
             <p className="truncate text-[13px] text-deep-purple-muted">{[ageText, email].filter(Boolean).join(" • ")}</p>
             <p className="mt-1 text-[12px] font-semibold text-secondary">Membro NUMI desde {memberYear}</p>
+          </div>
+          <div className="flex items-center gap-2 ml-auto">
+            <Chip tone={planConfig.color}>
+              {planConfig.name}
+            </Chip>
+            {isPaidPlan(plan as any) ? (
+              <Link href="/planos"><Button variant="secondary" size="sm">Gerenciar assinatura</Button></Link>
+            ) : (
+              <Link href="/planos"><Button variant="primary" size="sm">Escolher um plano</Button></Link>
+            )}
           </div>
         </Card>
 

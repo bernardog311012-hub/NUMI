@@ -6,7 +6,7 @@ import {
   type GoalContributionRecord,
   type GoalRecord,
 } from "@/lib/domain/goals";
-import { getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
+import { getCurrentProfile, getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,11 @@ function formatTodayISO(): string {
 }
 
 export default async function MetasPage() {
-  const [supabase, user] = await Promise.all([getServerSupabase(), getCurrentUser()]);
+  const [supabase, user, profile] = await Promise.all([
+    getServerSupabase(),
+    getCurrentUser(),
+    getCurrentProfile(),
+  ]);
   let goals: GoalRecord[] = [];
   let contributions: GoalContributionRecord[] = [];
 
@@ -53,6 +57,7 @@ export default async function MetasPage() {
           contributions={contributions}
           totalSavedCents={totalSavedCents}
           todayISO={formatTodayISO()}
+          plan={profile?.plan ?? null}
         />
       </main>
     </>

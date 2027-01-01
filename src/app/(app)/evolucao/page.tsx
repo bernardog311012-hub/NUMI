@@ -1,10 +1,12 @@
-import { Award, BadgeCheck, CheckCircle2, Flame, GraduationCap, Lock, PiggyBank, Trophy, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Award, BadgeCheck, CheckCircle2, Flame, GraduationCap, Lock, PiggyBank, Trophy, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress";
 import { loadUserEvolution } from "@/lib/services/evolution";
-import { getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
+import { getCurrentProfile, getCurrentUser, getServerSupabase } from "@/lib/supabase/auth-cache";
+import { UpgradePrompt } from "@/components/features/plans/upgrade-prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +24,12 @@ function getBadgeTone(token: string): "mint" | "lavender" | "peach" | "yellow" |
 }
 
 export default async function EvolucaoPage() {
-  const [supabase, user] = await Promise.all([getServerSupabase(), getCurrentUser()]);
-  const evolution = supabase && user ? await loadUserEvolution(supabase, user.id) : null;
+  const [supabase, user, profile] = await Promise.all([
+    getServerSupabase(),
+    getCurrentUser(),
+    getCurrentProfile(),
+  ]);
+  const evolution = supabase && user ? await loadUserEvolution(supabase, user.id, undefined, profile?.plan ?? null) : null;
 
   const totalXp = evolution?.totalXp ?? 0;
   const levelInfo = evolution?.levelInfo ?? {
@@ -43,6 +49,24 @@ export default async function EvolucaoPage() {
     <>
       <AppHeader title="Evolução" subtitle="Seus hábitos e conquistas" />
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-5 px-5 pt-5 lg:px-8 lg:pt-6">
+        {profile?.plan === "free" && (
+          <Card tone="peach" className="border border-peach/60 animate-card-in stagger-1 lg:col-span-12">
+            <div className="flex items-start gap-3">
+              <Lock className="h-4 w-4 shrink-0 text-tertiary mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-[13px] text-deep-purple">
+                  Você está vendo o histórico dos últimos 30 dias.
+                </p>
+                <Link
+                  href="/planos"
+                  className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-secondary hover:underline"
+                >
+                  Histórico completo e análises avançadas<ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </Card>
+        )}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Card tone="lavender" className="animate-card-in stagger-1 lg:col-span-6">
             <div className="flex items-start justify-between gap-4">

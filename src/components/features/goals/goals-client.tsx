@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { memo, useState, useTransition } from "react";
 import { PiggyBank, Plus, Star, Trash2 } from "lucide-react";
 import { deleteGoalAction, setFeaturedGoalAction } from "@/actions/goals";
 import { formatShortDatePT } from "@/lib/domain/finance";
@@ -14,8 +14,12 @@ import { ProgressBar } from "@/components/ui/progress";
 import { ContributionModal } from "./contribution-modal";
 import { GoalModal } from "./goal-modal";
 import { getGoalChipTone, getGoalToneBadge, GoalIcon } from "./goal-visual";
+import { UpgradePrompt } from "@/components/features/plans/upgrade-prompt";
 
-export function GoalsClient({ goals, contributions, totalSavedCents, todayISO }: { goals: GoalWithProgress[]; contributions: GoalContributionRecord[]; totalSavedCents: number; todayISO: string }) {
+const FREE_GOAL_LIMIT = 3;
+
+export function GoalsClient({ goals, contributions, totalSavedCents, todayISO, plan }: { goals: GoalWithProgress[]; contributions: GoalContributionRecord[]; totalSavedCents: number; todayISO: string; plan?: string | null }) {
+  const isFreeAtLimit = plan === "free" && goals.length >= FREE_GOAL_LIMIT;
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [activeGoalForContrib, setActiveGoalForContrib] = useState<GoalWithProgress | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -30,7 +34,11 @@ export function GoalsClient({ goals, contributions, totalSavedCents, todayISO }:
           <p className="text-[13px] font-medium text-deep-purple-muted">Total guardado em metas</p>
           <p className="font-display mt-0.5 text-[28px] font-bold tracking-tight text-deep-purple tabular-nums whitespace-nowrap lg:text-[32px]">{formatBRL(totalSavedCents)}</p>
         </div>
-        <Button variant="primary" size="md" onClick={() => setGoalModalOpen(true)}><Plus className="h-4 w-4" />Nova meta</Button>
+        {isFreeAtLimit ? (
+          <UpgradePrompt featureName="Criar mais metas" forPlan="plus" />
+        ) : (
+          <Button variant="primary" size="md" onClick={() => setGoalModalOpen(true)} disabled={isFreeAtLimit}><Plus className="h-4 w-4" />Nova meta</Button>
+        )}
       </div>
 
       {!featured ? (
@@ -74,28 +82,7 @@ export function GoalsClient({ goals, contributions, totalSavedCents, todayISO }:
                 <Button variant="soft-mint" size="sm" className="mt-4" onClick={() => setGoalModalOpen(true)}><Plus className="h-4 w-4" />Adicionar outra meta</Button>
               </Card>
             ) : (
-              secondary.map((goal) => (
-                <Card key={goal.id} className="p-4">
-                  <div className="flex items-center gap-4">
-                    <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${getGoalToneBadge(goal.color_token)}`}><GoalIcon name={goal.visual_key} className="h-7 w-7" /></div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-display truncate text-[16px] font-bold text-deep-purple">{goal.title}</h3>
-                        <Chip tone={getGoalChipTone(goal.color_token)}>{goal.percent}%</Chip>
-                      </div>
-                      <p className="mt-1 text-[13px] text-deep-purple-muted tabular-nums">{formatBRL(goal.savedCents)} de {formatBRL(goal.target_amount_cents)}</p>
-                      <ProgressBar value={goal.percent} tone={getGoalChipTone(goal.color_token)} size="sm" className="mt-2" />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-outline-variant/50 pt-3">
-                    <Button variant="soft-lavender" size="sm" onClick={() => setActiveGoalForContrib(goal)}><PiggyBank className="h-3.5 w-3.5" />Contribuir</Button>
-                    <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => startTransition(async () => { await setFeaturedGoalAction(goal.id); })} disabled={isPending} aria-label={`Tornar ${goal.title} meta principal`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted hover:bg-yellow-soft hover:text-[#8A5A00]"><Star className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => startTransition(async () => { await deleteGoalAction(goal.id); })} disabled={isPending} aria-label={`Excluir ${goal.title}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted hover:bg-peach-soft hover:text-tertiary"><Trash2 className="h-4 w-4" /></button>
-                    </div>
-                  </div>
-                </Card>
-              ))
+              secondary.map((goal) => <GoalCard key={goal.id} goal={goal} isPending={isPending} setActiveGoalForContrib={setActiveGoalForContrib} setFeaturedGoalAction={setFeaturedGoalAction} deleteGoalAction={deleteGoalAction} />)
             )}
           </div>
         </div>
@@ -105,15 +92,7 @@ export function GoalsClient({ goals, contributions, totalSavedCents, todayISO }:
         <section aria-label="Últimas contribuições">
           <h2 className="font-display mb-3 text-[18px] font-bold text-deep-purple">Últimas contribuições</h2>
           <div className="space-y-3">
-            {contributions.slice(0, 6).map((c) => (
-              <Card key={c.id} className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-deep-purple">{c.goals?.title ?? "Meta"}</p>
-                  <p className="truncate text-[12px] text-deep-purple-muted">{[c.note, formatShortDatePT(c.contributed_on)].filter(Boolean).join(" • ")}</p>
-                </div>
-                <p className="font-display shrink-0 text-[15px] font-bold text-primary tabular-nums whitespace-nowrap">+{formatBRL(Number(c.amount_cents))}</p>
-              </Card>
-            ))}
+            {contributions.slice(0, 6).map((c) => <ContributionItem key={c.id} c={c} />)}
           </div>
         </section>
       )}
@@ -123,3 +102,38 @@ export function GoalsClient({ goals, contributions, totalSavedCents, todayISO }:
     </>
   );
 }
+
+const GoalCard = memo(({ goal, isPending, setActiveGoalForContrib, setFeaturedGoalAction, deleteGoalAction }: { goal: GoalWithProgress; isPending: boolean; setActiveGoalForContrib: (g: GoalWithProgress | null) => void; setFeaturedGoalAction: (id: string) => Promise<{ error?: string }>; deleteGoalAction: (id: string) => Promise<{ error?: string }> }) => {
+  return (
+    <Card key={goal.id} className="p-4">
+      <div className="flex items-center gap-4">
+        <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${getGoalToneBadge(goal.color_token)}`}><GoalIcon name={goal.visual_key} className="h-7 w-7" /></div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display truncate text-[16px] font-bold text-deep-purple">{goal.title}</h3>
+            <Chip tone={getGoalChipTone(goal.color_token)}>{goal.percent}%</Chip>
+          </div>
+          <p className="mt-1 text-[13px] text-deep-purple-muted tabular-nums">{formatBRL(goal.savedCents)} de {formatBRL(goal.target_amount_cents)}</p>
+          <ProgressBar value={goal.percent} tone={getGoalChipTone(goal.color_token)} size="sm" className="mt-2" />
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-outline-variant/50 pt-3">
+        <Button variant="soft-lavender" size="sm" onClick={() => setActiveGoalForContrib(goal)}><PiggyBank className="h-3.5 w-3.5" />Contribuir</Button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => setFeaturedGoalAction(goal.id)} disabled={isPending} aria-label={`Tornar ${goal.title} meta principal`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted hover:bg-yellow-soft hover:text-[#8A5A00]"><Star className="h-4 w-4" /></button>
+          <button type="button" onClick={() => deleteGoalAction(goal.id)} disabled={isPending} aria-label={`Excluir ${goal.title}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-deep-purple-muted hover:bg-peach-soft hover:text-tertiary"><Trash2 className="h-4 w-4" /></button>
+        </div>
+      </div>
+    </Card>
+  );
+});
+
+const ContributionItem = memo(({ c }: { c: GoalContributionRecord }) => (
+  <Card key={c.id} className="flex items-center justify-between gap-3 p-4">
+    <div className="min-w-0">
+      <p className="truncate text-[15px] font-semibold text-deep-purple">{c.goals?.title ?? "Meta"}</p>
+      <p className="truncate text-[12px] text-deep-purple-muted">{[c.note, formatShortDatePT(c.contributed_on)].filter(Boolean).join(" • ")}</p>
+    </div>
+    <p className="font-display shrink-0 text-[15px] font-bold text-primary tabular-nums whitespace-nowrap">+{formatBRL(Number(c.amount_cents))}</p>
+  </Card>
+));

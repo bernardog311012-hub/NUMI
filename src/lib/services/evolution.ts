@@ -4,6 +4,7 @@ import {
   getCachedBadgeCatalog,
   getCachedLearningCatalog,
 } from "./catalog-cache";
+import { getTodaySP, toISODate } from "@/lib/domain/finance";
 
 export interface PrefetchedEvolutionData {
   transactions?: {
@@ -22,12 +23,19 @@ export interface PrefetchedEvolutionData {
  * Loads user evolution with minimal parallel queries.
  * Reuses cached public catalogs (zero user data) and accepts optional
  * already-fetched user data so dashboard `/` executes zero duplicate queries.
+ *
+ * Plan gating: Gratuito recebe apenas os últimos 30 dias de transações.
+ * Plus/Family recebem o histórico completo.
  */
 export async function loadUserEvolution(
   supabase: SupabaseClient,
   userId: string,
-  prefetched?: PrefetchedEvolutionData
+  prefetched?: PrefetchedEvolutionData,
+  plan?: string | null
 ) {
+  const isFree = plan === "free";
+  const thirtyDaysAgo = isFree ? toISODate(new Date(getTodaySP().getFullYear(), getTodaySP().getMonth(), getTodaySP().getDate() - 29)) : null;
+
   const [
     txRes,
     goalsRes,
@@ -38,10 +46,16 @@ export async function loadUserEvolution(
   ] = await Promise.all([
     prefetched?.transactions
       ? Promise.resolve({ data: prefetched.transactions })
-      : supabase
-          .from("transactions")
-          .select("type, amount_cents, occurred_on")
-          .eq("user_id", userId),
+      : (async () => {
+          const query = supabase
+            .from("transactions")
+            .select("type, amount_cents, occurred_on")
+            .eq("user_id", userId);
+          if (isFree && thirtyDaysAgo) {
+            return query.gte("occurred_on", thirtyDaysAgo);
+          }
+          return query;
+        })(),
     prefetched?.goalsCount !== undefined
       ? Promise.resolve({ count: prefetched.goalsCount })
       : supabase

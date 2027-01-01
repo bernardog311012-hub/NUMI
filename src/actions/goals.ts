@@ -3,9 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/supabase/auth-cache";
 import { addContributionSchema, createGoalSchema } from "@/lib/validation/goals";
 
 export interface GoalActionState { error?: string; success?: boolean; }
+
+const FREE_GOAL_LIMIT = 3;
 
 export async function createGoalAction(_prevState: GoalActionState, formData: FormData): Promise<GoalActionState> {
   if (!isSupabaseConfigured()) return { error: "Supabase não configurado." };
@@ -21,6 +24,20 @@ export async function createGoalAction(_prevState: GoalActionState, formData: Fo
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Faça login para criar metas." };
+
+  // Backend enforcement: Gratuito limitado a 3 metas (planos pagos são ilimitados).
+  const profile = await getCurrentProfile();
+  if (profile?.plan === "free") {
+    const { count } = await supabase
+      .from("goals")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .in("status", ["active", "completed"]);
+    if ((count ?? 0) >= FREE_GOAL_LIMIT) {
+      return { error: "Plano Gratuito permite até 3 metas. Faça upgrade para criar metas ilimitadas." };
+    }
+  }
+
   if (parsed.data.isFeatured) {
     await supabase.from("goals").update({ is_featured: false }).eq("user_id", user.id);
   }

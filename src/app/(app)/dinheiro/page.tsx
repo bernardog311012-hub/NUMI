@@ -36,7 +36,7 @@ export default async function DinheiroPage({
   let totalBalanceCents = 0;
 
   if (supabase && user) {
-    const [catRes, txRes, allTxRes] = await Promise.all([
+    const [catRes, txRes] = await Promise.all([
       supabase
         .from("categories")
         .select("id, slug, name, type, color_token, icon_name")
@@ -49,10 +49,6 @@ export default async function DinheiroPage({
         .lte("occurred_on", range.endDate)
         .order("occurred_on", { ascending: false })
         .order("created_at", { ascending: false }),
-      supabase
-        .from("transactions")
-        .select("type, amount_cents")
-        .eq("user_id", user.id),
     ]);
 
     categories = (catRes.data ?? []) as CategoryRecord[];
@@ -60,7 +56,7 @@ export default async function DinheiroPage({
       ...row,
       categories: Array.isArray(row.categories) ? row.categories[0] ?? null : row.categories,
     })) as TransactionRecord[];
-    for (const row of allTxRes.data ?? []) {
+    for (const row of transactions) {
       totalBalanceCents += row.type === "income" ? Number(row.amount_cents) : -Number(row.amount_cents);
     }
   }

@@ -41,7 +41,20 @@ export async function signUpAction(_prevState: AuthActionState, formData: FormDa
     },
   });
   if (error) return { error: "Não foi possível criar a conta. Verifique os dados e tente novamente." };
-  if (data.session) redirect("/");
+  if (data.session) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      // Garante o perfil e já direciona o novo usuário para a escolha de planos.
+      await supabase.from("profiles").upsert({
+        id: user.id,
+        display_name: parsed.data.displayName,
+        birth_year: parsed.data.birthYear,
+        updated_at: new Date().toISOString(),
+      });
+      redirect("/planos");
+    }
+    redirect("/");
+  }
   return { success: "Conta criada! Confira seu e-mail para confirmar o cadastro e entrar." };
 }
 
