@@ -18,8 +18,10 @@ interface PlansClientProps {
   pendingIntent: { plan: string } | null;
   /** Plano atual do usuário (null se ainda não escolheu). */
   currentPlan: string | null;
-  /** Indica se as tabelas/colunas de planos já existem no banco. */
+  /** Coluna `plan` existe em profiles (essencial para qualquer plano). */
   dbReady?: boolean;
+  /** Tabela `plan_intents` existe (necessária apenas para planos pagos). */
+  planIntentsReady?: boolean;
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -34,6 +36,7 @@ export function PlansClient({
   pendingIntent,
   currentPlan,
   dbReady = true,
+  planIntentsReady = true,
 }: PlansClientProps) {
   const [dismissedIntent, setDismissedIntent] = useState(false);
   const [freeState, selectFree, isFreePending] = useActionState(selectFreePlanAction, initialState);
@@ -48,8 +51,7 @@ export function PlansClient({
   const activeIntent = intentPlan ? { plan: rawIntentPlan } : null;
   const plansBlocked = Boolean(activeIntent);
 
-  // Quando o banco ainda não tem a migration aplicada, avisamos claramente
-  // em vez de silenciosamente falhar nas ações.
+  // Quando o banco ainda não tem a coluna `plan`, avisamos claramente.
   const migrationNotice = !dbReady ? (
     <Card tone="peach" className="border border-peach/60 mb-4">
       <div className="flex items-start gap-3">
@@ -127,6 +129,15 @@ export function PlansClient({
           {Object.values(PLANS).map((plan) => {
             const paid = isPaidPlan(plan.kind);
             const alreadyHas = currentPlan === plan.kind;
+
+            // Gratuito: disponível se dbReady (coluna plan existe).
+            // Planos pagos: disponíveis se dbReady E planIntentsReady.
+            const disabled =
+              !dbReady ||
+              (paid && !planIntentsReady) ||
+              (paid && plansBlocked) ||
+              alreadyHas;
+
             return (
               <PlanCard
                 key={plan.kind}
@@ -143,9 +154,7 @@ export function PlansClient({
                       : "Escolher Gratuito"
                 }
                 pending={paid ? isIntentPending : isFreePending}
-                disabled={
-                  !dbReady || (paid && plansBlocked) || alreadyHas
-                }
+                disabled={disabled}
               />
             );
           })}
@@ -158,7 +167,14 @@ export function PlansClient({
           </p>
         )}
 
-        {dbReady && (
+        {!dbReady ? null : !planIntentsReady && (
+          <p className="text-[12px] text-center text-tertiary">
+            O plano Gratuito está disponível. Planos pagos serão liberados após
+            aplicar a migration completa no Supabase.
+          </p>
+        )}
+
+        {dbReady && planIntentsReady && (
           <p className="text-[12px] text-center text-deep-purple-muted">
             Dúvidas? A contratação de planos pagos será concluída pelo NUMI Pay.
           </p>
