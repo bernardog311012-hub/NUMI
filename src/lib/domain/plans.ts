@@ -17,6 +17,10 @@ export interface Plan {
   readonly monthlyPriceCents: number | null;
   /** Preço anual em centavos (BRL). null se não aplicável. */
   readonly yearlyPriceCents: number | null;
+  /** ID do preço do Stripe (mensal). Configurado via variável de ambiente. */
+  readonly stripePriceMonthly: string | null;
+  /** ID do preço do Stripe (anual). Configurado via variável de ambiente. */
+  readonly stripePriceYearly: string | null;
   readonly features: readonly string[];
   /** Cor do token existente no design system (mint, lavender, yellow). */
   readonly color: "mint" | "lavender" | "yellow";
@@ -30,6 +34,8 @@ export const PLANS: Record<PlanKind, Plan> = {
     priceText: "Grátis",
     monthlyPriceCents: null,
     yearlyPriceCents: null,
+    stripePriceMonthly: null,
+    stripePriceYearly: null,
     features: [
       "Registro de receitas e despesas",
       "Metas financeiras",
@@ -45,9 +51,11 @@ export const PLANS: Record<PlanKind, Plan> = {
     priceText: "R$ 9,90/mês ou R$ 99,00/ano",
     monthlyPriceCents: 990,
     yearlyPriceCents: 9900,
+    stripePriceMonthly: envPrice("STRIPE_PRICE_PLUS_MONTHLY"),
+    stripePriceYearly: envPrice("STRIPE_PRICE_PLUS_YEARLY"),
     features: [
       "Benefícios exclusivos do NUMI Plus",
-      "Contratação via NUMI Pay (em breve)",
+      "Assinatura via Stripe Checkout",
     ],
     color: "lavender",
     paid: true,
@@ -58,9 +66,11 @@ export const PLANS: Record<PlanKind, Plan> = {
     priceText: "R$ 19,90/mês ou R$ 199,00/ano",
     monthlyPriceCents: 1990,
     yearlyPriceCents: 19900,
+    stripePriceMonthly: envPrice("STRIPE_PRICE_FAMILY_MONTHLY"),
+    stripePriceYearly: envPrice("STRIPE_PRICE_FAMILY_YEARLY"),
     features: [
       "Benefícios exclusivos do NUMI Family",
-      "Contratação via NUMI Pay (em breve)",
+      "Assinatura via Stripe Checkout",
     ],
     color: "yellow",
     paid: true,
@@ -73,5 +83,15 @@ export function isPaidPlan(kind: PlanKind): boolean {
 
 export function planPriceNote(kind: PlanKind): string {
   if (!isPaidPlan(kind)) return "";
-  return "Cobrança via NUMI Pay (em breve) — nenhum pagamento processado agora.";
+  return "Cobrança via Stripe Checkout — nenhum pagamento processado até a confirmação.";
+}
+
+/**
+ * Lê o ID de preço do Stripe de uma variável de ambiente.
+ * Retorna null se a variável não estiver configurada (plano pago fica
+ * bloqueado até que o preço seja definido).
+ */
+function envPrice(name: string): string | null {
+  const value = process.env[name];
+  return value && value.length > 0 ? value : null;
 }

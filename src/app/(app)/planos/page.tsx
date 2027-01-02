@@ -15,13 +15,14 @@ export default async function PlansPage() {
   // a página deve renderizar normalmente sem quebrar o app.
   //
   // dbReady = coluna `plan` existe em profiles (essencial para qualquer plano).
-  // planIntentsReady = tabela plan_intents existe (necessária apenas para planos pagos).
+  // planIntentsReady = tabela plan_intents existe (mantida para compatibilidade).
+  // subscriptionsReady = tabela subscriptions existe (necessária para planos pagos via Stripe).
   let user: { id: string; user_metadata?: Record<string, unknown> } | null = null;
   let supabase: Awaited<ReturnType<typeof getServerSupabase>> | null = null;
   let profile: Profile | null = null;
-  let pendingIntent: { plan: string } | null = null;
   let dbReady = true;
   let planIntentsReady = true;
+  let subscriptionsReady = true;
 
   try {
     supabase = await getServerSupabase();
@@ -69,25 +70,22 @@ export default async function PlansPage() {
       }
     }
 
-    // Intenção de contratação pendente (apenas para planos pagos).
+    // Tabela de assinaturas (necessária para planos pagos via Stripe).
     if (supabase && user) {
       try {
-        const { data } = await supabase
-          .from("plan_intents")
-          .select("plan")
+        await supabase
+          .from("subscriptions")
+          .select("id")
           .eq("user_id", user.id)
-          .eq("status", "pending")
           .maybeSingle();
-        pendingIntent = data ?? null;
       } catch {
-        // Tabela plan_intents não existe: planos pagos ficam bloqueados,
-        // mas o Gratuito continua funcionando.
-        planIntentsReady = false;
+        subscriptionsReady = false;
       }
     }
   } catch {
     dbReady = false;
     planIntentsReady = false;
+    subscriptionsReady = false;
   }
 
   return (
@@ -95,9 +93,9 @@ export default async function PlansPage() {
       <AppHeader title="Escolha seu plano" subtitle="Defina como você quer usar a NUMI" />
       <main className="main-bottom-pad mx-auto w-full max-w-5xl space-y-6 px-5 pt-5 lg:px-8 lg:pt-6 pb-12">
         <PlansClient
-          pendingIntent={pendingIntent}
           dbReady={dbReady}
           planIntentsReady={planIntentsReady}
+          subscriptionsReady={subscriptionsReady}
           currentPlan={profile?.plan ?? null}
         />
       </main>

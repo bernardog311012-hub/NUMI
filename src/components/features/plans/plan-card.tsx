@@ -22,6 +22,8 @@ interface PlanCardProps {
   plan: Plan;
   action: (formData: FormData) => void | Promise<void>;
   planValue?: string;
+  priceIdValue?: string;
+  intervalValue?: string;
   label: string;
   pending: boolean;
   disabled?: boolean;
@@ -31,6 +33,8 @@ export function PlanCard({
   plan,
   action,
   planValue,
+  priceIdValue,
+  intervalValue,
   label,
   pending,
   disabled,
@@ -49,7 +53,7 @@ export function PlanCard({
 
       {plan.paid ? (
         <span className={`inline-flex items-center gap-1 rounded-full bg-${tone}-soft text-${tone === "lavender" ? "secondary" : tone === "yellow" ? "#8A5A00" : "primary"} px-3 py-1 text-[12px] font-semibold`}>
-          Assinatura • NUMI Pay
+          Assinatura • Stripe
         </span>
       ) : (
         <Chip tone="mint">Grátis</Chip>
@@ -61,7 +65,7 @@ export function PlanCard({
 
       {plan.paid ? (
         <p className="mt-1 text-[12px] text-deep-purple-muted">
-          Preço, periodicidade e benefícios a serem confirmados.
+          Pagamento via Stripe Checkout. Cancelamento a qualquer momento.
         </p>
       ) : (
         <ul className="mt-3 space-y-1.5">
@@ -76,6 +80,8 @@ export function PlanCard({
 
       <form action={action} className="mt-auto pt-4">
         {planValue && <input type="hidden" name="plan" value={planValue} />}
+        {priceIdValue && <input type="hidden" name="priceId" value={priceIdValue} />}
+        {intervalValue && <input type="hidden" name="interval" value={intervalValue} />}
         <Button
           type="submit"
           variant={plan.paid ? "secondary" : "primary"}
@@ -86,7 +92,7 @@ export function PlanCard({
           {pending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              {plan.paid ? "Registrando…" : "Selecionando…"}
+              {plan.paid ? "Criando checkout…" : "Selecionando…"}
             </>
           ) : (
             label

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Crown, Flame, GraduationCap, LogOut, Trophy, User } from "lucide-react";
 import { signOutAction } from "@/actions/auth";
 import { ProfileClient } from "@/components/features/profile/profile-client";
+import { SubscriptionManager } from "@/components/features/plans/subscription-manager";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -17,12 +18,22 @@ export default async function PerfilPage() {
     getCurrentUser(),
   ]);
 
-  // Perfil e evolução são independentes: buscar em paralelo para não encadear
-  // duas viagens de rede sequenciais ao trocar para esta página.
+  // Perfil, evolução e assinatura são independentes: buscar em paralelo.
   const profilePromise = getCurrentProfileFull();
   const evolutionPromise =
     supabase && user ? loadUserEvolution(supabase, user.id, undefined, undefined) : Promise.resolve(null);
-  const [profile, evolution] = await Promise.all([profilePromise, evolutionPromise]);
+  const subscriptionPromise = supabase && user
+    ? supabase
+        .from("subscriptions")
+        .select("stripe_subscription_id, status, current_period_end, cancel_at_period_end")
+        .eq("user_id", user.id)
+        .maybeSingle()
+    : Promise.resolve({ data: null, error: null });
+  const [profile, evolution, subscriptionResult] = await Promise.all([
+    profilePromise,
+    evolutionPromise,
+    subscriptionPromise,
+  ]);
 
   const plan = profile?.plan ?? "free";
   const planConfig = PLANS[plan as keyof typeof PLANS] ?? PLANS.free;
@@ -37,6 +48,8 @@ export default async function PerfilPage() {
     { label: "Dias seguidos", value: String(evolution?.streakDays ?? 0), icon: Flame, tone: "mint" as const },
     { label: "Trilhas", value: String(evolution?.completedModulesCount ?? 0), icon: GraduationCap, tone: "lavender" as const },
   ];
+
+  const subscription = subscriptionResult.data ?? null;
 
   return (
     <div className="animate-page-in min-h-dvh bg-background">
@@ -80,6 +93,16 @@ export default async function PerfilPage() {
             )}
           </div>
         </Card>
+
+        {isPaidPlan(plan as any) && subscription && (
+          <SubscriptionManager
+            currentPlan={plan}
+            stripeSubscriptionId={subscription.stripe_subscription_id ?? null}
+            subscriptionStatus={subscription.status ?? null}
+            currentPeriodEnd={subscription.current_period_end ?? null}
+            cancelAtPeriodEnd={subscription.cancel_at_period_end ?? false}
+          />
+        )}
 
         <section aria-label="Conquistas pessoais" className="animate-card-in stagger-2">
           <h2 className="font-display mb-3 text-[18px] font-bold text-deep-purple">Conquistas pessoais</h2>
